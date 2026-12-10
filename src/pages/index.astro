@@ -1,267 +1,404 @@
 ---
-// Astro preview and configuration landing page
+// Sync-Card dashboard, reskinned to the portooooo board style (pixel type,
+// 1px rules, paper/ink/panel palette).
 ---
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ID Card Generator / SynchronizeTeams</title>
-  <meta name="description" content="Configure and generate your custom neubrutalist ID Card SVG for GitHub README.">
-  
-  <!-- Modern Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS v4 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-
-  <style type="text/css">
+  <title>Sync-Card / ID Card Generator</title>
+  <meta name="description" content="Configure and generate your custom SVG ID card for GitHub README.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    @font-face {
+      font-family: Unifont;
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('/unifont-latin.woff2') format('woff2');
+    }
     :root {
-      --color-ink: #111111;
-      --color-canvas: #ffffff;
-      --font-poppins: 'Poppins', system-ui, -apple-system, sans-serif;
-      --font-mono: 'Space Mono', monospace;
+      --paper: #f6f6f6;
+      --panel: #e3e3e3;
+      --row: #e0e0df;
+      --ink: #000000;
+      --ink-2: #555555;
+      --accent: #8b43e4;
+      --lime: #afec33;
     }
-
+    * { box-sizing: border-box; }
+    html {
+      font-family: 'Unifont', ui-monospace, monospace;
+      font-size: 20px;
+      background: var(--paper);
+      color: var(--ink);
+    }
     body {
-      font-family: var(--font-poppins);
-      background-color: #f3f4f6;
-      color: var(--color-ink);
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
     }
+    a, a:visited { color: var(--accent); }
+    ::selection { background: var(--accent); color: #fff; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .neo-border {
-      border: 3px solid var(--color-ink);
+    /* ---- top bar: checkerboard field + clock, same as the board ---- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--ink);
+      min-height: 64px;
+      background-image: repeating-conic-gradient(rgba(0, 0, 0, 0.12) 0% 25%, transparent 0% 50%);
+      background-size: 16px 16px;
     }
+    .brand {
+      background: var(--paper);
+      padding: 0.5em 0.8em;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .brand small { display: block; font-size: 0.55rem; font-weight: 400; color: var(--ink-2); letter-spacing: 0.08em; }
+    .clock {
+      background: var(--paper);
+      border-left: 1px solid var(--ink);
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 0.4em 2em;
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      line-height: 1.25;
+    }
+    .clock b { font-size: 1rem; font-weight: 400; color: var(--ink); letter-spacing: 0.03em; }
 
-    .neo-shadow {
-      box-shadow: 8px 8px 0px 0px var(--color-ink);
-    }
-    
-    .neo-shadow-sm {
-      box-shadow: 4px 4px 0px 0px var(--color-ink);
-    }
+    /* ---- frame ---- */
+    .wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 20px 64px; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 
-    .neo-btn {
-      border: 3px solid var(--color-ink);
-      box-shadow: 4px 4px 0px 0px var(--color-ink);
-      transition: all 0.15s ease;
+    .panel { border: 1px solid var(--ink); background: var(--paper); position: relative; min-width: 0; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--ink);
+      padding: 0.32em 0.7em;
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
     }
-    
-    .neo-btn:active {
-      transform: translate(2px, 2px);
-      box-shadow: 2px 2px 0px 0px var(--color-ink);
-    }
+    .panel-body { padding: 18px 20px 22px; }
 
-    /* Custom Neubrutalist Toggle Checkboxes */
-    .neo-checkbox {
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border: 3px solid var(--color-ink);
-      border-radius: 6px;
+    .hint { font-size: 0.58rem; line-height: 1.6; color: var(--ink-2); margin: 0 0 14px; }
+    .hint.tight { margin: 10px 0 0; }
+
+    /* ---- form ---- */
+    .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; }
+    .form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .span2 { grid-column: 1 / -1; }
+    @media (max-width: 640px) { .form-grid, .form-grid.three { grid-template-columns: minmax(0, 1fr); } .span2 { grid-column: auto; } }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    label, .label {
+      font-size: 0.55rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.6em;
+    }
+    label b { color: var(--ink); font-weight: 400; }
+    input[type='text'], input[type='url'] {
+      width: 100%;
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      font: inherit;
+      font-size: 0.68rem;
+      padding: 0.5em 0.55em;
+      color: var(--ink);
+      border-radius: 0;
       outline: none;
+    }
+    input[type='text']:focus, input[type='url']:focus { border-color: var(--accent); }
+    input[type='range'] { width: 100%; accent-color: var(--ink); margin: 0.35em 0; }
+    input[type='color'] {
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      width: 64px;
+      height: 38px;
+      padding: 2px;
       cursor: pointer;
+    }
+
+    .rule { border-top: 1px dashed var(--ink); margin: 16px 0; }
+
+    .btn {
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.6em 0.9em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5em;
+      min-height: 38px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover { background: var(--ink); color: var(--paper); }
+    .btn.primary { background: var(--lime); }
+    .btn.primary:hover { background: var(--ink); color: var(--paper); }
+    .btn.danger { background: var(--accent); color: #fff; }
+    .btn.danger:hover { background: var(--ink); color: var(--paper); }
+    .btn.wide { width: 100%; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+
+    .check-row { display: flex; align-items: center; gap: 10px; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer; user-select: none; }
+    .check {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 1px solid var(--ink);
+      background: var(--paper);
       position: relative;
-      background-color: white;
-      box-shadow: 2px 2px 0px 0px var(--color-ink);
-      transition: all 0.1s ease;
+      cursor: pointer;
+      flex: none;
+      margin: 0;
     }
+    .check:checked { background: var(--lime); }
+    .check:checked::after { content: ''; position: absolute; inset: 4px; background: var(--ink); }
+    .check:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    .neo-checkbox:checked {
-      background-color: #22c55e; /* Green */
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch {
+      width: 26px; height: 26px;
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease;
     }
+    .swatch:hover { transform: translate(1px, 1px); }
 
-    .neo-checkbox:checked::after {
-      content: '✓';
-      position: absolute;
-      top: -2px;
-      left: 3px;
-      color: white;
-      font-size: 16px;
-      font-weight: 900;
-    }
+    .row-split { display: flex; gap: 14px; flex-wrap: wrap; }
+    .row-split > * { flex: 1 1 180px; min-width: 0; }
 
-    .neo-checkbox:disabled {
-      background-color: #e5e7eb;
-      cursor: not-allowed;
-      box-shadow: none;
-      border-color: #9ca3af;
+    /* ---- code block ---- */
+    .code-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 8px; }
+    .code {
+      border: 1px solid var(--ink);
+      background: #111;
+      color: #e8e8e8;
+      padding: 12px;
+      font-family: 'Unifont', ui-monospace, monospace;
+      font-size: 0.62rem;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      user-select: all;
     }
+    /* classes the copy script toggles */
+    .bg-emerald-400 { background: var(--lime); }
+    .bg-white { background: var(--paper); }
+    .hidden { display: none !important; }
 
-    .neo-checkbox:active:not(:disabled) {
-      transform: translate(1px, 1px);
-      box-shadow: 1px 1px 0px 0px var(--color-ink);
+    /* ---- preview ---- */
+    .preview-panel .panel-body { display: flex; flex-direction: column; gap: 12px; }
+    .preview-box {
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      min-height: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 34px),
+        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 34px);
     }
+    #card-preview { width: 100%; display: flex; align-items: center; justify-content: center; user-select: none; }
+    #card-preview svg { max-width: 100%; height: auto; display: block; }
+
+    .corner { position: absolute; width: 12px; height: 12px; pointer-events: none; }
+    .corner.tl { top: -1px; left: -1px; border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); }
+    .corner.tr { top: -1px; right: -1px; border-top: 2px solid var(--ink); border-right: 2px solid var(--ink); }
+    .corner.br { bottom: -1px; right: -1px; border-bottom: 2px solid var(--ink); border-right: 2px solid var(--ink); }
+    .corner.bl { bottom: -1px; left: -1px; border-bottom: 2px solid var(--ink); border-left: 2px solid var(--ink); }
   </style>
 </head>
-<body class="min-h-screen py-8 px-4 md:px-8 selection:bg-rose-500 selection:text-white">
+<body>
 
-  <div class="max-w-6xl mx-auto flex flex-col gap-8">
-    
+  <header class="topbar">
+    <div class="brand">sync-card<small>id card generator / synchronizeteams</small></div>
+    <div class="clock">
+      <span>local time</span>
+      <b id="clock-time">--:--:--</b>
+      <span id="clock-date">----------</span>
+    </div>
+  </header>
 
+  <main class="wrap">
+    <div class="grid">
 
-    <!-- Main Content -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      
-      <!-- Left: Configurations Form -->
-      <section class="lg:col-span-7 bg-white rounded-2xl neo-border neo-shadow p-6 md:p-8 flex flex-col gap-6">
-        <div>
-          <h2 class="font-black text-2xl uppercase">Configure Your Card</h2>
-          <p class="text-sm text-gray-500 mt-1">Customize details below to generate your custom SVG badge.</p>
-        </div>
+      <!-- Left: configuration -->
+      <section class="panel">
+        <div class="panel-head"><span>configure</span><span>svg badge</span></div>
+        <div class="panel-body">
+          <p class="hint">Customize details below to generate your SVG badge.</p>
 
-        <form id="config-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Nama -->
-          <div class="flex flex-col gap-1">
-            <label class="font-mono text-xs font-bold uppercase">Name</label>
-            <input type="text" id="input-nama" value="John Doe" class="neo-border p-2.5 rounded-lg font-medium text-sm focus:outline-none focus:bg-amber-50" />
-          </div>
+          <form id="config-form" class="form-grid">
+            <div class="field">
+              <label for="input-nama">name</label>
+              <input type="text" id="input-nama" value="John Doe">
+            </div>
+            <div class="field">
+              <label for="input-role">role / subtitle</label>
+              <input type="text" id="input-role" value="Software Engineer">
+            </div>
 
-          <!-- Role -->
-          <div class="flex flex-col gap-1">
-            <label class="font-mono text-xs font-bold uppercase">Role / Subtitle</label>
-            <input type="text" id="input-role" value="Software Engineer" class="neo-border p-2.5 rounded-lg font-medium text-sm focus:outline-none focus:bg-amber-50" />
-          </div>
+            <div class="field span2">
+              <label for="input-qr">qr code destination</label>
+              <input type="text" id="input-qr" value="https://github.com/johndoe">
+            </div>
 
-          <!-- QR Value -->
-          <div class="flex flex-col gap-1 md:col-span-2">
-            <label class="font-mono text-xs font-bold uppercase">QR Code Destination</label>
-            <input type="text" id="input-qr" value="https://github.com/johndoe" class="neo-border p-2.5 rounded-lg font-medium text-sm focus:outline-none focus:bg-amber-50" />
-          </div>
-
-          <!-- Avatar Image Source -->
-          <div class="flex flex-col gap-1 md:col-span-2">
-            <label class="font-mono text-xs font-bold uppercase">Avatar Image Source</label>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="flex flex-col gap-1">
-                <span class="text-[10px] text-gray-400 font-bold uppercase">Option A: Image URL</span>
-                <input type="url" id="input-gambar" placeholder="https://github.com/username.png" class="neo-border p-2.5 rounded-lg font-medium text-sm focus:outline-none focus:bg-amber-50" />
+            <div class="field span2">
+              <label>avatar image source</label>
+              <div class="row-split">
+                <div class="field">
+                  <span class="label">option a / image url</span>
+                  <input type="url" id="input-gambar" placeholder="https://github.com/username.png">
+                </div>
+                <div class="field">
+                  <span class="label">option b / upload file</span>
+                  <div style="display:flex; gap:8px;">
+                    <input type="file" id="input-file" accept="image/*" class="hidden">
+                    <button type="button" id="file-trigger-btn" class="btn wide">choose file...</button>
+                    <button type="button" id="file-clear-btn" class="btn danger hidden">clear</button>
+                  </div>
+                </div>
               </div>
-              <div class="flex flex-col gap-1">
-                <span class="text-[10px] text-gray-400 font-bold uppercase">Option B: Upload File</span>
-                <div class="flex items-center gap-2">
-                  <input type="file" id="input-file" accept="image/*" class="hidden" />
-                  <button type="button" id="file-trigger-btn" class="neo-btn bg-amber-200 hover:bg-amber-300 px-4 py-2.5 rounded-lg text-xs font-bold cursor-pointer w-full text-center">
-                    CHOOSE FILE...
-                  </button>
-                  <button type="button" id="file-clear-btn" class="neo-btn bg-rose-400 hover:bg-rose-500 px-3 py-2.5 rounded-lg text-xs font-bold cursor-pointer hidden">
-                    CLEAR
-                  </button>
+              <p class="hint tight">If both are provided, the uploaded file is preferred. Large images are scaled down for embedding.</p>
+            </div>
+
+            <div class="span2">
+              <div class="rule"></div>
+              <div class="form-grid three">
+                <div class="field">
+                  <label for="input-scale"><span>zoom (scale)</span><b id="label-scale">1.33x</b></label>
+                  <input type="range" id="input-scale" min="0.5" max="3.0" step="0.05" value="1.33">
+                </div>
+                <div class="field">
+                  <label for="input-pan-x"><span>pan x</span><b id="label-pan-x">-26px</b></label>
+                  <input type="range" id="input-pan-x" min="-150" max="150" step="1" value="-26">
+                </div>
+                <div class="field">
+                  <label for="input-pan-y"><span>pan y</span><b id="label-pan-y">0px</b></label>
+                  <input type="range" id="input-pan-y" min="-150" max="150" step="1" value="0">
                 </div>
               </div>
             </div>
-            <span class="text-[10px] text-gray-400 mt-1">If both are provided, the uploaded file is preferred. Large images will be scaled down for optimized embedding.</span>
-          </div>
 
-          <!-- Image Zoom and Pan Sliders -->
-          <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-black border-dashed pt-4 mt-2">
-            <div class="flex flex-col gap-1">
-              <label class="font-mono text-xs font-bold uppercase flex justify-between">
-                <span>Zoom (Scale)</span>
-                <span id="label-scale" class="text-blue-600 font-black">1.33x</span>
-              </label>
-              <input type="range" id="input-scale" min="0.5" max="3.0" step="0.05" value="1.33" class="w-full accent-black cursor-pointer" />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="font-mono text-xs font-bold uppercase flex justify-between">
-                <span>Pan X (Horizontal)</span>
-                <span id="label-pan-x" class="text-blue-600 font-black">-26px</span>
-              </label>
-              <input type="range" id="input-pan-x" min="-150" max="150" step="1" value="-26" class="w-full accent-black cursor-pointer" />
-            </div>
-            <div class="flex flex-col gap-1">
-              <label class="font-mono text-xs font-bold uppercase flex justify-between">
-                <span>Pan Y (Vertical)</span>
-                <span id="label-pan-y" class="text-blue-600 font-black">0px</span>
-              </label>
-              <input type="range" id="input-pan-y" min="-150" max="150" step="1" value="0" class="w-full accent-black cursor-pointer" />
-            </div>
-          </div>
-
-          <!-- Photo Background Color Picker -->
-          <div class="flex flex-col gap-1 md:col-span-2 border-t border-black border-dashed pt-4 mt-2">
-            <label class="font-mono text-xs font-bold uppercase">Photo Background Color</label>
-            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <input type="color" id="input-img-bg" value="#fca2a2" class="neo-border p-1 rounded-lg cursor-pointer h-11 w-20 bg-white" />
-              <div class="flex flex-wrap gap-2" id="preset-colors">
-                <button type="button" data-color="#a2c2fc" class="w-8 h-8 rounded-full border-2 border-black cursor-pointer hover:scale-110 transition-transform bg-[#a2c2fc]" title="Blue"></button>
-                <button type="button" data-color="#fca2a2" class="w-8 h-8 rounded-full border-2 border-black cursor-pointer hover:scale-110 transition-transform bg-[#fca2a2]" title="Rose"></button>
-                <button type="button" data-color="#a2fca2" class="w-8 h-8 rounded-full border-2 border-black cursor-pointer hover:scale-110 transition-transform bg-[#a2fca2]" title="Green"></button>
-                <button type="button" data-color="#fca2fc" class="w-8 h-8 rounded-full border-2 border-black cursor-pointer hover:scale-110 transition-transform bg-[#fca2fc]" title="Purple"></button>
-                <button type="button" data-color="#fef08a" class="w-8 h-8 rounded-full border-2 border-black cursor-pointer hover:scale-110 transition-transform bg-[#fef08a]" title="Yellow"></button>
-                <button type="button" data-color="#3b82f6" class="w-8 h-8 rounded-full border-2 border-black cursor-pointer hover:scale-110 transition-transform bg-[#3b82f6]" title="Dark Blue"></button>
-                <button type="button" data-color="#ffffff" class="w-8 h-8 rounded-full border-2 border-black cursor-pointer hover:scale-110 transition-transform bg-[#ffffff]" title="White"></button>
+            <div class="field span2">
+              <div class="rule"></div>
+              <label for="input-img-bg">photo background color</label>
+              <div class="swatches">
+                <input type="color" id="input-img-bg" value="#fca2a2">
+                <div class="swatches" id="preset-colors">
+                  <button type="button" class="swatch" data-color="#a2c2fc" style="background:#a2c2fc" title="Blue"></button>
+                  <button type="button" class="swatch" data-color="#fca2a2" style="background:#fca2a2" title="Rose"></button>
+                  <button type="button" class="swatch" data-color="#a2fca2" style="background:#a2fca2" title="Green"></button>
+                  <button type="button" class="swatch" data-color="#fca2fc" style="background:#fca2fc" title="Purple"></button>
+                  <button type="button" class="swatch" data-color="#fef08a" style="background:#fef08a" title="Yellow"></button>
+                  <button type="button" class="swatch" data-color="#3b82f6" style="background:#3b82f6" title="Dark blue"></button>
+                  <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" title="White"></button>
+                </div>
               </div>
             </div>
+
+            <div class="field span2">
+              <label for="input-tags">tags (comma separated)</label>
+              <input type="text" id="input-tags" value="HTML, CSS, JavaScript, React">
+            </div>
+
+            <div class="field">
+              <label for="input-ig">instagram</label>
+              <input type="text" id="input-ig" value="@johndoe">
+            </div>
+            <div class="field">
+              <label for="input-website">website domain</label>
+              <input type="text" id="input-website" value="johndoe.com">
+            </div>
+
+            <div class="span2">
+              <div class="rule"></div>
+              <div class="row-split">
+                <label class="check-row">
+                  <input type="checkbox" id="input-dark" class="check">
+                  <span>enable dark mode</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="input-landscape" class="check">
+                  <span>landscape layout</span>
+                </label>
+              </div>
+            </div>
+          </form>
+
+          <div class="rule"></div>
+          <div class="code-head">
+            <span class="label">github markdown embed</span>
+            <button id="copy-btn" class="btn primary">copy code</button>
           </div>
-
-
-
-          <!-- Tags -->
-          <div class="flex flex-col gap-1 md:col-span-2 border-t border-black border-dashed pt-4 mt-2">
-            <label class="font-mono text-xs font-bold uppercase">Tags (comma separated)</label>
-            <input type="text" id="input-tags" value="HTML, CSS, JavaScript, React" class="neo-border p-2.5 rounded-lg font-medium text-sm focus:outline-none focus:bg-amber-50" />
-          </div>
-
-          <!-- Instagram -->
-          <div class="flex flex-col gap-1">
-            <label class="font-mono text-xs font-bold uppercase">Instagram</label>
-            <input type="text" id="input-ig" value="@johndoe" class="neo-border p-2.5 rounded-lg font-medium text-sm focus:outline-none focus:bg-amber-50" />
-          </div>
-
-          <!-- Website -->
-          <div class="flex flex-col gap-1">
-            <label class="font-mono text-xs font-bold uppercase">Website Domain</label>
-            <input type="text" id="input-website" value="johndoe.com" class="neo-border p-2.5 rounded-lg font-medium text-sm focus:outline-none focus:bg-amber-50" />
-          </div>
-
-          <!-- Toggle Options (Darkmode & Landscape) -->
-          <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 mt-2 border-t border-black border-dashed pt-4">
-            <!-- Dark Mode Toggle -->
-            <label class="flex items-center gap-3 cursor-pointer select-none">
-              <input type="checkbox" id="input-dark" class="neo-checkbox" />
-              <span class="font-mono text-sm font-bold uppercase">Enable Dark Mode</span>
-            </label>
-
-            <!-- Landscape Mode Toggle -->
-            <label class="flex items-center gap-3 cursor-pointer select-none">
-              <input type="checkbox" id="input-landscape" class="neo-checkbox" />
-              <span class="font-mono text-sm font-bold uppercase">Landscape Layout</span>
-            </label>
-          </div>
-        </form>
-
-        <!-- Markdown Code block -->
-        <div class="flex flex-col gap-2 mt-4 pt-4 border-t-2 border-black border-dashed">
-          <div class="flex justify-between items-center">
-            <label class="font-mono text-xs font-bold uppercase">GitHub Markdown Embed</label>
-            <button id="copy-btn" class="neo-btn bg-emerald-400 text-black px-3 py-1 rounded-lg text-xs font-bold cursor-pointer">
-              COPY CODE
-            </button>
-          </div>
-          <div class="neo-border rounded-lg bg-gray-900 p-3 relative">
-            <code id="embed-code" class="font-mono text-xs text-gray-200 break-all select-all">Loading...</code>
-          </div>
+          <div class="code"><code id="embed-code">Loading...</code></div>
         </div>
       </section>
 
-      <!-- Right: Live Preview -->
-      <section class="lg:col-span-5 flex flex-col items-center gap-4 w-full">
-        <span class="font-mono text-xs font-bold uppercase text-gray-400">Live Preview</span>
-        
-        <!-- Preview Box -->
-        <div class="w-full flex justify-center p-6 bg-white rounded-2xl neo-border neo-shadow relative min-h-[480px] items-center">
-          <div id="card-preview" class="max-w-full h-auto select-none drop-shadow-md w-full flex items-center justify-center"></div>
+      <!-- Right: live preview -->
+      <section class="panel preview-panel">
+        <div class="panel-head"><span>live preview</span><span>card.svg</span></div>
+        <div class="panel-body">
+          <div class="preview-box">
+            <div id="card-preview"></div>
+          </div>
+          <p class="hint tight">Images are fetched and base64-encoded on the server so they display correctly on GitHub.</p>
+          <p class="hint tight">drag the avatar to pan, scroll to zoom.</p>
         </div>
-        
-        <span class="text-xs text-gray-400 text-center">Images are fetched and base64-encoded on the server so they display correctly on GitHub.</span>
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner br"></span><span class="corner bl"></span>
       </section>
 
-    </main>
+    </div>
+  </main>
 
-  </div>
+  <script>
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      const d = new Date();
+      const t = document.getElementById('clock-time');
+      const dt = document.getElementById('clock-date');
+      if (t) t.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      if (dt) dt.textContent = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+    tick();
+    setInterval(tick, 1000);
+  </script>
 
-  <script type="text/javascript">
+<script type="text/javascript">
     const form = document.getElementById('config-form');
     const inputs = {
       nama: document.getElementById('input-nama'),
