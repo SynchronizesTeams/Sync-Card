@@ -204,87 +204,86 @@ export const GET: APIRoute = async ({ request }) => {
   const nameLineHeight = nameFontSize * 1.05;
   const nameOffset = (nameLinesRaw.length - 1) * nameLineHeight;
 
-  // Define Theme Color Variables
-  const strokeColor = isDark ? '#ffffff' : '#111111';
-  const shadowColor = isDark ? '#ffffff' : '#111111';
-  const textColor = isDark ? '#ffffff' : '#111111';
-  const subtitleColor = isDark ? '#60a5fa' : '#3a86c8';
-  const cardBgColor = isDark ? '#1e1e1e' : '#ffffff';
-  const barBgColor = isDark ? '#262626' : '#ffffff';
-  const gridStroke = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(17, 17, 17, 0.05)';
+  // Theme: portooooo board palette. Square 1px rules, panel fills, pixel type.
+  const accent = '#8b43e4';
+  const strokeColor = isDark ? '#f6f6f6' : '#000000';
+  const textColor = isDark ? '#f6f6f6' : '#000000';
+  const subtitleColor = accent;
+  const cardBgColor = isDark ? '#111111' : '#f6f6f6';
+  const panelColor = isDark ? '#1c1c1c' : '#e3e3e3';
+  const gridStroke = isDark ? 'rgba(246,246,246,0.07)' : 'rgba(0,0,0,0.06)';
+  const chipInk = isDark ? '#f6f6f6' : '#000000';
+
+  // Unifont embedded so the pixel face survives GitHub's SVG proxy.
+  let fontFaceCss = '';
+  try {
+    const fontBuffer = fs.readFileSync(path.join(process.cwd(), 'public', 'unifont-latin.woff2'));
+    fontFaceCss = `@font-face{font-family:Unifont;font-style:normal;font-weight:400;src:url(data:font/woff2;base64,${fontBuffer.toString('base64')}) format('woff2');}`;
+  } catch (err) {
+    console.error('Error reading Unifont:', err);
+  }
+  const monoStyle = `${fontFaceCss}
+        .mono { font-family: 'Unifont', ui-monospace, monospace; }`;
 
   let nameSvg = '';
   nameLinesRaw.forEach((line, i) => {
     const escapedLine = escapeXml(line);
-    const lineY = (isLandscape ? 79 : 98) + (i * nameLineHeight);
-    nameSvg += `<text x="${isLandscape ? 157 : 33}" y="${lineY}" class="font-poppins" font-weight="900" font-size="${nameFontSize}" fill="${textColor}" letter-spacing="-0.5">${escapedLine}</text>\n      `;
+    const lineY = (isLandscape ? 82 : 100) + (i * nameLineHeight);
+    nameSvg += `<text x="${isLandscape ? 157 : 33}" y="${lineY}" class="mono" font-size="${nameFontSize}" fill="${textColor}">${escapedLine}</text>\n      `;
   });
 
-  // Define Tag Colors
-  const colors = isDark 
-    ? ['#3b82f6', '#f43f5e', '#10b981', '#d946ef'] 
-    : ['#a2c2fc', '#fca2a2', '#a2fca2', '#fca2fc']; 
-  const tagTextColor = isDark ? '#ffffff' : '#111111';
-
-  // Calculate dynamic positioning for Tags (shifted by nameOffset)
+  // Tags as square board chips.
   const tagLimitX = isLandscape ? 430 : 200;
-  let curX = isLandscape ? 157 : 33;
-  let curY = isLandscape ? 119 + nameOffset : 290 + nameOffset;
+  const tagBaseX = isLandscape ? 157 : 33;
+  let curX = tagBaseX;
+  let curY = isLandscape ? 122 + nameOffset : 292 + nameOffset;
   let tagsSvg = '';
-
-  tags.forEach((tag, index) => {
+  tags.forEach((tag) => {
     const uppercasedTag = tag.toUpperCase();
-    const tagW = Math.max(50, uppercasedTag.length * 7 + 22);
+    const maxW = tagLimitX - tagBaseX;
+    const tagW = Math.min(maxW, Math.max(44, uppercasedTag.length * 7 + 16));
     if (curX + tagW > tagLimitX) {
-      curX = isLandscape ? 157 : 33;
-      curY += 28;
+      curX = tagBaseX;
+      curY += 26;
     }
-    const color = colors[index % colors.length];
-    const escapedTag = escapeXml(uppercasedTag);
-    tagsSvg += `
-      <g>
-        <rect x="${curX}" y="${curY}" width="${tagW}" height="22" rx="11" fill="${color}" stroke="${strokeColor}" stroke-width="2" />
-        <text x="${curX + tagW/2}" y="${curY + 11}" font-family="'Poppins', system-ui, -apple-system, sans-serif" font-weight="700" font-size="10.5" fill="${tagTextColor}" text-anchor="middle" dominant-baseline="middle" letter-spacing="0.5">${escapedTag}</text>
+    let label = uppercasedTag;
+    const maxChars = Math.max(3, Math.floor((tagW - 12) / 7));
+    if (label.length > maxChars) label = label.slice(0, maxChars - 1) + '…';
+    tagsSvg += `<g>
+        <rect x="${curX}" y="${curY}" width="${tagW}" height="20" fill="${panelColor}" stroke="${chipInk}" stroke-width="1" />
+        <text x="${curX + tagW / 2}" y="${curY + 10}" class="mono" font-size="9.5" fill="${chipInk}" text-anchor="middle" dominant-baseline="middle">${escapeXml(label)}</text>
       </g>
-    `;
-    curX += tagW + 6;
+      `;
+    curX += tagW + 5;
   });
 
-  // Dynamic Alignment calculations for footer text/icons inside the bar (justify-between alignment)
-  const igTextWidth = ig.length * 7.5 + 24; 
+  const igTextWidth = ig.length * 7.5 + 24;
   const webTextWidth = website.length * 7.5 + 24;
 
   let igGroupX = 0;
   let webGroupX = 0;
 
   if (isLandscape) {
-    igGroupX = 157 + 24; // 24px padding from left edge of footer bar
-    webGroupX = 583 - 24 - webTextWidth; // 24px padding from right edge of footer bar
+    igGroupX = 157 + 24;
+    webGroupX = 583 - 24 - webTextWidth;
   } else {
-    igGroupX = 33 + 20; // 20px padding from left edge of footer bar
-    webGroupX = 377 - 20 - webTextWidth; // 20px padding from right edge of footer bar
+    igGroupX = 33 + 20;
+    webGroupX = 377 - 20 - webTextWidth;
   }
 
-  // --- SVG View Templates ---
   let svgContent = '';
 
   if (isLandscape) {
-    // Landscape SVG layout (620x320)
     svgContent = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 620 320" width="620" height="320" fill="none">
       <defs>
-        <!-- Background grid pattern -->
         <pattern id="card-grid" width="20" height="20" patternUnits="userSpaceOnUse">
           <path d="M 20 0 L 0 0 0 20" fill="none" stroke="${gridStroke}" stroke-width="1"/>
         </pattern>
-        
-        <!-- Avatar image pattern (acts as a robust clipping container with zoom/pan transforms) -->
         ${avatarBase64 ? (avatarBase64.startsWith('data:image/gif') ? `
         <image href="${avatarBase64}" x="21" y="57" width="120" height="200" preserveAspectRatio="xMidYMax slice" transform="translate(${imgX}, ${imgY}) scale(${imgScale})" />` : `
         <pattern id="avatar-pattern" x="21" y="57" width="120" height="200" patternUnits="userSpaceOnUse">
           <image href="${avatarBase64}" xlink:href="${avatarBase64}" x="0" y="0" width="120" height="200" preserveAspectRatio="xMidYMax slice" transform="translate(${imgX}, ${imgY}) scale(${imgScale})" transform-origin="60 100" />
         </pattern>`) : ''}
-
-        <!-- Dark Mode Invert Filter for Logo -->
         ${isDark ? `
         <filter id="invert-logo">
           <feColorMatrix type="matrix" values="
@@ -295,88 +294,59 @@ export const GET: APIRoute = async ({ request }) => {
         </filter>` : ''}
       </defs>
 
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&amp;display=swap');
-        .font-poppins { font-family: 'Poppins', system-ui, -apple-system, sans-serif; }
-      </style>
+      <style>${monoStyle}</style>
 
-      <!-- Card Shadow -->
-      <rect x="15" y="15" width="600" height="300" rx="16" fill="${shadowColor}" />
+      <!-- Card body: paper, 1px rule, faint grid -->
+      <rect x="5" y="5" width="600" height="300" fill="${cardBgColor}" />
+      <rect x="5" y="5" width="600" height="300" fill="url(#card-grid)" />
+      <rect x="5" y="5" width="600" height="300" fill="none" stroke="${strokeColor}" stroke-width="1" />
 
-      <!-- Card Body Background -->
-      <rect x="5" y="5" width="600" height="300" rx="16" fill="${cardBgColor}" />
-      
-      <!-- Card Body Grid Overlay & Main Border -->
-      <rect x="5" y="5" width="600" height="300" rx="16" fill="url(#card-grid)" stroke="${strokeColor}" stroke-width="3" />
+      <!-- Header strip -->
+      <rect x="5" y="5" width="600" height="36" fill="${panelColor}" />
+      <line x1="5" y1="41" x2="605" y2="41" stroke="${strokeColor}" stroke-width="1" />
+      <text x="15" y="27" class="mono" font-size="12" fill="${textColor}" letter-spacing="1">SYNC-CARD</text>
+      <text x="590" y="27" class="mono" font-size="9" fill="${strokeColor}" text-anchor="end" opacity="0.65">ID / SVG</text>
 
-      <!-- Left Column (Avatar Image) -->
-      <!-- Image Shadow -->
-      <rect x="25" y="61" width="120" height="200" rx="12" fill="${shadowColor}" />
-      <!-- Image Background (Fills with custom color imgBg) -->
-      <rect x="21" y="57" width="120" height="200" rx="12" fill="${imgBg}" />
-      <!-- Image body filled with pattern to guarantee perfect overflow clipping in sandboxed contexts -->
-      <rect x="21" y="57" width="120" height="200" rx="12" fill="${avatarBase64 && avatarBase64.startsWith('data:image/gif') ? 'none' : 'url(#avatar-pattern)'}" stroke="${strokeColor}" stroke-width="3" />
+      <!-- Avatar, square frame -->
+      <rect x="21" y="57" width="120" height="200" fill="${imgBg}" stroke="${strokeColor}" stroke-width="1" />
+      <rect x="21" y="57" width="120" height="200" fill="${avatarBase64 && avatarBase64.startsWith('data:image/gif') ? 'none' : 'url(#avatar-pattern)'}" stroke="${strokeColor}" stroke-width="1" />
 
-      <!-- Middle Column (Profile Info) -->
-      <!-- Logo -->
-      <g transform="translate(205, 15)">
-        ${logoBase64 ? `<image href="${logoBase64}" width="200" height="42" preserveAspectRatio="xMidYMid meet" ${isDark ? 'filter="url(#invert-logo)" style="filter: invert(1) brightness(2);"' : ''} />` : ''}
-      </g>
-      <!-- Name -->
+      <!-- Name / role -->
       ${nameSvg.trim()}
-      <!-- Role -->
-      <text x="157" y="${99 + nameOffset}" class="font-poppins" font-weight="600" font-size="13" fill="${subtitleColor}" letter-spacing="0.5">${escapedRole}</text>
+      <text x="157" y="${101 + nameOffset}" class="mono" font-size="12" fill="${subtitleColor}">${escapedRole}</text>
 
-      <!-- Dynamic Tags -->
       ${tagsSvg}
 
-      <!-- Social Footer Bar -->
-      <!-- Shadow -->
-      <rect x="161" y="211" width="426" height="44" rx="12" fill="${shadowColor}" />
-      <!-- Body -->
-      <rect x="157" y="207" width="426" height="44" rx="12" fill="${barBgColor}" stroke="${strokeColor}" stroke-width="3" />
-
-      <!-- Instagram Handle -->
+      <!-- Footer bar -->
+      <rect x="157" y="207" width="426" height="44" fill="${panelColor}" stroke="${strokeColor}" stroke-width="1" />
       <g transform="translate(${igGroupX}, 217)">
-        <rect x="0" y="2" width="20" height="20" rx="5" ry="5" stroke="${strokeColor}" stroke-width="2.5" fill="none" />
-        <circle cx="10" cy="12" r="4" stroke="${strokeColor}" stroke-width="2.5" fill="none" />
+        <rect x="0" y="2" width="20" height="20" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
+        <circle cx="10" cy="12" r="4" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
         <circle cx="15" cy="7" r="1" fill="${strokeColor}" />
-        <text x="28" y="12" class="font-poppins" font-weight="700" font-size="12" fill="${textColor}" dominant-baseline="middle">${escapedIg}</text>
+        <text x="28" y="12" class="mono" font-size="11" fill="${textColor}" dominant-baseline="middle">${escapedIg}</text>
       </g>
-
-      <!-- Website Link -->
       <g transform="translate(${webGroupX}, 217)">
-        <circle cx="10" cy="12" r="10" stroke="${strokeColor}" stroke-width="2.5" fill="none" />
-        <path d="M10 2 C14.5 6, 14.5 18, 10 22 C5.5 18, 5.5 6, 10 2" stroke="${strokeColor}" stroke-width="2" fill="none" />
-        <path d="M0 12h20" stroke="${strokeColor}" stroke-width="2" />
-        <text x="28" y="12" class="font-poppins" font-weight="700" font-size="12" fill="${textColor}" dominant-baseline="middle">${escapedWebsite}</text>
+        <circle cx="10" cy="12" r="10" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
+        <path d="M10 2 C14.5 6, 14.5 18, 10 22 C5.5 18, 5.5 6, 10 2" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
+        <path d="M0 12h20" stroke="${strokeColor}" stroke-width="1.5" />
+        <text x="28" y="12" class="mono" font-size="11" fill="${textColor}" dominant-baseline="middle">${escapedWebsite}</text>
       </g>
 
-      <!-- Right Column (QR Code) -->
-      <!-- Box Shadow -->
-      <rect x="451" y="61" width="136" height="136" rx="12" fill="${shadowColor}" />
-      <!-- Box Body -->
-      <rect x="447" y="57" width="136" height="136" rx="12" fill="#ffffff" stroke="${strokeColor}" stroke-width="3" />
-      <!-- Dynamic QR Code Path -->
+      <!-- QR box -->
+      <rect x="447" y="57" width="136" height="136" fill="#ffffff" stroke="${strokeColor}" stroke-width="1" />
       ${qrPath ? `<path d="${qrPath}" stroke="#111111" stroke-width="1" shape-rendering="crispEdges" transform="translate(457, 67) scale(${qrScale})" />` : ''}
     </svg>`;
   } else {
-    // Portrait SVG layout (420x490)
     svgContent = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 420 490" width="420" height="490" fill="none">
       <defs>
-        <!-- Background grid pattern -->
         <pattern id="card-grid" width="20" height="20" patternUnits="userSpaceOnUse">
           <path d="M 20 0 L 0 0 0 20" fill="none" stroke="${gridStroke}" stroke-width="1"/>
         </pattern>
-        
-        <!-- Avatar image pattern (acts as a robust clipping container with zoom/pan transforms) -->
         ${avatarBase64 ? (avatarBase64.startsWith('data:image/gif') ? `
         <image href="${avatarBase64}" x="221" y="80" width="156" height="295" preserveAspectRatio="xMidYMax slice" transform="translate(${imgX}, ${imgY}) scale(${imgScale})" />` : `
         <pattern id="avatar-pattern" x="221" y="80" width="156" height="295" patternUnits="userSpaceOnUse">
           <image href="${avatarBase64}" xlink:href="${avatarBase64}" x="0" y="0" width="156" height="295" preserveAspectRatio="xMidYMax slice" transform="translate(${imgX}, ${imgY}) scale(${imgScale})" transform-origin="78 147.5" />
         </pattern>`) : ''}
-
-        <!-- Dark Mode Invert Filter for Logo -->
         ${isDark ? `
         <filter id="invert-logo">
           <feColorMatrix type="matrix" values="
@@ -387,66 +357,46 @@ export const GET: APIRoute = async ({ request }) => {
         </filter>` : ''}
       </defs>
 
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&amp;display=swap');
-        .font-poppins { font-family: 'Poppins', system-ui, -apple-system, sans-serif; }
-      </style>
+      <style>${monoStyle}</style>
 
-      <!-- Card Shadow -->
-      <rect x="15" y="20" width="400" height="460" rx="16" fill="${shadowColor}" />
+      <!-- Card body: paper, 1px rule, faint grid -->
+      <rect x="5" y="10" width="400" height="460" fill="${cardBgColor}" />
+      <rect x="5" y="10" width="400" height="460" fill="url(#card-grid)" />
+      <rect x="5" y="10" width="400" height="460" fill="none" stroke="${strokeColor}" stroke-width="1" />
 
-      <!-- Card Body Background -->
-      <rect x="5" y="10" width="400" height="460" rx="16" fill="${cardBgColor}" />
-      
-      <!-- Card Body Grid Overlay & Main Border -->
-      <rect x="5" y="10" width="400" height="460" rx="16" fill="url(#card-grid)" stroke="${strokeColor}" stroke-width="3" />
+      <!-- Header strip -->
+      <rect x="5" y="10" width="400" height="38" fill="${panelColor}" />
+      <line x1="5" y1="48" x2="405" y2="48" stroke="${strokeColor}" stroke-width="1" />
+      <text x="15" y="34" class="mono" font-size="12" fill="${textColor}" letter-spacing="1">SYNC-CARD</text>
+      <text x="395" y="34" class="mono" font-size="9" fill="${strokeColor}" text-anchor="end" opacity="0.65">ID / SVG</text>
 
-      <!-- Logo -->
-      <g transform="translate(85, 20)">
-        ${logoBase64 ? `<image href="${logoBase64}" width="240" height="52" preserveAspectRatio="xMidYMid meet" ${isDark ? 'filter="url(#invert-logo)" style="filter: invert(1) brightness(2);"' : ''} />` : ''}
-      </g>
-
-      <!-- Left Column -->
-      <!-- Name -->
+      <!-- Name / role -->
       ${nameSvg.trim()}
-      <!-- Role -->
-      <text x="33" y="${118 + nameOffset}" class="font-poppins" font-weight="600" font-size="13" fill="${subtitleColor}" letter-spacing="0.5">${escapedRole}</text>
+      <text x="33" y="${118 + nameOffset}" class="mono" font-size="12" fill="${subtitleColor}">${escapedRole}</text>
 
-      <!-- QR Code border & box -->
-      <rect x="33" y="${145 + nameOffset}" width="130" height="130" rx="12" fill="#ffffff" stroke="${strokeColor}" stroke-width="3" />
-      <!-- Dynamic QR Code Path with crisp edge rendering -->
-      ${qrPath ? `<path d="${qrPath}" stroke="#111111" stroke-width="1" shape-rendering="crispEdges" transform="translate(43, ${155 + nameOffset}) scale(${qrScale})" />` : ''}
+      <!-- QR box -->
+      <rect x="33" y="${150 + nameOffset}" width="130" height="130" fill="#ffffff" stroke="${strokeColor}" stroke-width="1" />
+      ${qrPath ? `<path d="${qrPath}" stroke="#111111" stroke-width="1" shape-rendering="crispEdges" transform="translate(43, ${160 + nameOffset}) scale(${qrScale})" />` : ''}
 
-      <!-- Dynamic Tags -->
       ${tagsSvg}
 
-      <!-- Right Column (Avatar Image) -->
-      <!-- Image Shadow -->
-      <rect x="225" y="84" width="156" height="295" rx="12" fill="${shadowColor}" />
-      <!-- Image Background (Fills with custom color imgBg) -->
-      <rect x="221" y="80" width="156" height="295" rx="12" fill="${imgBg}" />
-      <!-- Image body filled with pattern to guarantee perfect overflow clipping in sandboxed contexts -->
-      <rect x="221" y="80" width="156" height="295" rx="12" fill="url(#avatar-pattern)" stroke="${strokeColor}" stroke-width="3" />
+      <!-- Avatar, square frame -->
+      <rect x="221" y="80" width="156" height="295" fill="${imgBg}" stroke="${strokeColor}" stroke-width="1" />
+      <rect x="221" y="80" width="156" height="295" fill="${avatarBase64 && avatarBase64.startsWith('data:image/gif') ? 'none' : 'url(#avatar-pattern)'}" stroke="${strokeColor}" stroke-width="1" />
 
-      <!-- Bottom Social Footer Bar Shadow -->
-      <rect x="37" y="414" width="344" height="44" rx="12" fill="${shadowColor}" />
-      <!-- Bottom Social Footer Bar Body -->
-      <rect x="33" y="410" width="344" height="44" rx="12" fill="${barBgColor}" stroke="${strokeColor}" stroke-width="3" />
-
-      <!-- Instagram Handle -->
+      <!-- Footer bar -->
+      <rect x="33" y="410" width="344" height="44" fill="${panelColor}" stroke="${strokeColor}" stroke-width="1" />
       <g transform="translate(${igGroupX}, 420)">
-        <rect x="0" y="2" width="20" height="20" rx="5" ry="5" stroke="${strokeColor}" stroke-width="2.5" fill="none" />
-        <circle cx="10" cy="12" r="4" stroke="${strokeColor}" stroke-width="2.5" fill="none" />
+        <rect x="0" y="2" width="20" height="20" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
+        <circle cx="10" cy="12" r="4" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
         <circle cx="15" cy="7" r="1" fill="${strokeColor}" />
-        <text x="28" y="12" class="font-poppins" font-weight="700" font-size="12" fill="${textColor}" dominant-baseline="middle">${escapedIg}</text>
+        <text x="28" y="12" class="mono" font-size="11" fill="${textColor}" dominant-baseline="middle">${escapedIg}</text>
       </g>
-
-      <!-- Website Link -->
       <g transform="translate(${webGroupX}, 420)">
-        <circle cx="10" cy="12" r="10" stroke="${strokeColor}" stroke-width="2.5" fill="none" />
-        <path d="M10 2 C14.5 6, 14.5 18, 10 22 C5.5 18, 5.5 6, 10 2" stroke="${strokeColor}" stroke-width="2" fill="none" />
-        <path d="M0 12h20" stroke="${strokeColor}" stroke-width="2" />
-        <text x="28" y="12" class="font-poppins" font-weight="700" font-size="12" fill="${textColor}" dominant-baseline="middle">${escapedWebsite}</text>
+        <circle cx="10" cy="12" r="10" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
+        <path d="M10 2 C14.5 6, 14.5 18, 10 22 C5.5 18, 5.5 6, 10 2" stroke="${strokeColor}" stroke-width="1.5" fill="none" />
+        <path d="M0 12h20" stroke="${strokeColor}" stroke-width="1.5" />
+        <text x="28" y="12" class="mono" font-size="11" fill="${textColor}" dominant-baseline="middle">${escapedWebsite}</text>
       </g>
     </svg>`;
   }

@@ -605,11 +605,11 @@
 
     // Bind event listeners to standard inputs & toggles
     ['nama', 'role', 'qr', 'gambar', 'tags', 'ig', 'website', 'imgBg'].forEach(key => {
-      inputs[key].addEventListener('input', updatePreview);
+      inputs[key].addEventListener('input', () => updatePreview());
     });
     
     ['dark', 'landscape'].forEach(key => {
-      inputs[key].addEventListener('change', updatePreview);
+      inputs[key].addEventListener('change', () => updatePreview());
     });
 
     // Copy to clipboard logic
